@@ -206,10 +206,18 @@ def _run_task(album_id: int, deadline: float) -> list[str]:
         raise DeezerError("deezer-downloader не вернул ID задачи")
     task_id = response["task_id"]
     log.info("⬇️  Deezer album %s queued (task %s)", album_id, task_id)
+    last_state = None
     while time.monotonic() < deadline:
         task = next((t for t in _queue() if t.get("id") == task_id), None)
         if task is None:
             raise DeezerError("задача пропала из очереди deezer-downloader (перезапуск?)")
+        state = task.get("state")
+        if state != last_state:
+            labels = {"waiting": "В очереди", "active": "Скачивание идёт",
+                      "mission accomplished": "Загрузка завершена, проверяю состав",
+                      "failed": "Ошибка загрузки"}
+            log.info("DOWNLOAD_STATUS: %s", labels.get(state, f"Статус: {state}"))
+            last_state = state
         if task.get("state") == "failed":
             raise DeezerError(f"deezer-downloader не смог скачать альбом: {html.unescape(str(task.get('exception') or ''))}")
         if task.get("state") == "mission accomplished":
@@ -234,7 +242,7 @@ def download(album_id: int, timeout: float = _DOWNLOAD_TIMEOUT) -> Path:
             break
         if pause is None:
             break
-        log.info("🔁 Deezer gave %d of %s tracks — trying again in %d s (attempt %d of %d)",
+        log.info("DOWNLOAD_STATUS: Получено %d из %s треков; повтор через %d с (попытка %d из %d)",
                  len(files), total or "?", pause, attempt + 1, len(_RETRY_PAUSES) + 1)
         time.sleep(min(pause, max(0, deadline - time.monotonic())))
 

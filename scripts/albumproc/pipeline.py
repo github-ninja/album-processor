@@ -21,7 +21,8 @@ from .files import (
 from .names import (
     TITLE_MIN_SIMILARITY, album_folder_name, album_identity, credit_name, credit_track, clean_folder_name,
     extract_year_from_folder, is_contaminated_artist, is_generic_title, is_various_artists, name_key,
-    split_genres, split_multi_value, strip_artist_prefix, strip_featuring, title_similarity, track_file_name,
+    split_artist_album_folder, split_genres, split_multi_value, strip_artist_prefix, strip_featuring,
+    title_similarity, track_file_name,
     track_remixers,
 )
 from .tags import TrackMetadata, album_tag_values, embed_picture_in_all, read_tags, track_disc, write_tags
@@ -90,7 +91,8 @@ def find_new_albums() -> list[AlbumCandidate]:
                 or entry.resolve() == config.DEEZER_DOWNLOADER_DIR.resolve()):
             continue
         if is_album_dir(entry):
-            candidates.append(AlbumCandidate(path=entry, artist=None))
+            folder_identity = split_artist_album_folder(entry.name)
+            candidates.append(AlbumCandidate(path=entry, artist=folder_identity[0] if folder_identity else None))
         else:
             for sub in sorted(entry.iterdir()):
                 if sub.is_dir() and not sub.is_symlink() and not sub.name.startswith(".") and is_album_dir(sub):
@@ -103,10 +105,18 @@ def candidate_from_path(path: Path) -> AlbumCandidate:
     Candidate for an album folder given on the command line: "downloads/Artist/Album"
     names its artist, other places (deezer-downloader's albums/) do not.
     """
+    path = Path(path)
     parent = path.resolve().parent
     named = (parent.parent == config.DOWNLOADS_PATH.resolve()
              and parent != config.DEEZER_DOWNLOADER_DIR.resolve())
-    return AlbumCandidate(path=path, artist=parent.name if named else None)
+    if named:
+        artist = parent.name
+    elif parent == config.DOWNLOADS_PATH.resolve():
+        folder_identity = split_artist_album_folder(path.name)
+        artist = folder_identity[0] if folder_identity else None
+    else:
+        artist = None
+    return AlbumCandidate(path=path, artist=artist)
 
 
 # ---------------------------------------------------------------------------
@@ -159,9 +169,12 @@ def _album_title(album_path: Path, artist: str) -> str:
     folder is named after the artist alone ("Nirvana/" holding In Utero).
     """
     name = album_path.name
+    stripped = strip_artist_prefix(name, artist) if artist else name
+    if artist and stripped != name:
+        return clean_folder_name(stripped)
     if artist and name_key(strip_artist_prefix(clean_folder_name(name), artist)) == name_key(artist):
         return album_tag_values(album_audio_files(album_path))[0] or name
-    return name
+    return clean_folder_name(name)
 
 
 def _tracklist_matches(album_path: Path, tracklist: list[dict]) -> bool:

@@ -1,3 +1,35 @@
+# Current context — 2026-11-25
+
+This is the single continuation document for Album Processor. The engineering review
+below is preserved as historical evidence; intermediate “in progress” and “next operation”
+statements are superseded by later completion entries. It describes a separate review
+checkout at that time, not the current working-directory layout.
+
+- Release 1.2.0 deployment and isolated verification were recorded on 2026-11-19;
+  runtime health was not rechecked during this documentation migration.
+- The 2026-11-19 catalogue policy supersedes earlier independent-source spelling
+  policies: once a release is identified, Discogs is the catalogue authority.
+- The last entry records a targeted plan for 12 ARTIST tags and filenames; this
+  document does not confirm that plan was applied. Before continuing that work,
+  establish its actual state without automatically applying a historical plan.
+- On 2026-11-25, fixed flat `Artist – Album` parsing and technical audio labels
+  mistaken for track titles. Missing local years no longer block exact album identity;
+  placeholder-only tracks can be filled by position when at least 80% of a complete
+  programme is independently confirmed. The corrected pipeline is deployed; 223 tests
+  pass. Anton's `c8c75584c16b7ddefa033c1e` album was repaired through the maintenance
+  journal to `Depeche Mode/2005 - Playing The Angel` with all 12 catalogue titles.
+- Earlier local instructions follow cube autonomy and targeted reading. The
+  2026-11-22 documentation migration changed no code, production state or media.
+  No second HANDOFF is used.
+
+## Next step
+
+For further development, select the relevant topic below and establish whether any
+recorded pending work is still current. For track artist variations, check the final
+entry and current state before proposing or applying changes; retain media safeguards.
+
+---
+
 # Engineering review
 
 Baseline: `fef8fd8e46e0ec8b2ab722aa4f460ebdc19f031b`, matching GitHub main and its README on 2026-11-18. Branch: `audit/engineering-review`. This checkout is separate from the production bind mount. The original checkout has an untracked local AGENTS.md.

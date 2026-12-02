@@ -41,6 +41,10 @@ _YEAR_SPACE_TITLE_RE = re.compile(r"^((?:19|20)\d{2})\s+(\S.*)$")
 # A bare 4-digit year anywhere in a folder name (any bracket type)
 _YEAR_ANYWHERE_RE = re.compile(r"[\(\[\s]+(\d{4})[\)\]\s]*")
 _INVISIBLE_RE = re.compile(r"[​-‏⁠﻿]")
+_TECHNICAL_TRACK_TITLE_RE = re.compile(
+    r"^(?:L\s*[-–—]\s*R\s+)?\d{1,2}\s*[-/]\s*\d{2,3}(?:\d{3})?(?:[.,]\d+)?\s*(?:k?hz)?$",
+    re.IGNORECASE,
+)
 
 TITLE_MIN_SIMILARITY = 0.6
 
@@ -110,6 +114,18 @@ def strip_artist_prefix(title: str, artist: str) -> str:
         if key and name_key(title[:separator.start()]).replace(" ", "") == key:
             return title[separator.end():].strip() or title.strip()
     return title.strip()
+
+
+def split_artist_album_folder(name: str) -> tuple[str, str] | None:
+    """Split a flat download folder named ``Artist – Album`` (or ``Artist - Album``)."""
+    # Require whitespace around the delimiter so artist names such as
+    # "Jean-Michel Jarre" remain intact. Split at the first delimiter: the
+    # album title may itself contain a dash.
+    match = re.search(r"\s+[-–—]\s+", name)
+    if not match:
+        return None
+    artist, album = name[:match.start()].strip(), name[match.end():].strip()
+    return (artist, album) if artist and album else None
 
 
 def clean_text(value: str) -> str:
@@ -208,8 +224,10 @@ def track_file_name(number: int, artist: str, title: str, suffix: str) -> str:
 # ---------------------------------------------------------------------------
 
 def is_generic_title(title: str) -> bool:
-    """Return True if *title* is a meaningless placeholder like 'Track 1' or 'track01'."""
-    return not title.strip() or bool(re.match(r"^track\s*\d+$", title.strip(), re.IGNORECASE))
+    """Return True for placeholders and technical audio labels mistakenly stored as titles."""
+    value = title.strip()
+    return (not value or bool(re.match(r"^track\s*\d+$", value, re.IGNORECASE))
+            or bool(_TECHNICAL_TRACK_TITLE_RE.fullmatch(value)))
 
 
 def is_contaminated_artist(value: str) -> bool:

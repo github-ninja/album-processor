@@ -24,11 +24,16 @@ on hybrid post-quantum handshakes; TLS 1.3 and certificate verification remain e
 
 ## Features
 
+After processing, the bot sends the detailed log in consecutive messages. Deezer downloads show queue state and retry progress in an updated message.
+
+
 **Import**
 - Lossy audio is accepted as MP3 or AAC in M4A; raw AAC is rejected before editing
   files because its tags cannot follow the library conventions. It is never transcoded.
 - Finds new albums in the downloads folder: `Album/`, `Artist/Album/`, multi-disc
-  albums in `CD1/`, `CD2/`… sub-folders or flat with disc tags.
+  albums in `CD1/`, `CD2/`… sub-folders or flat with disc tags. A flat folder
+  named `Artist – Album` (or `Artist - Album`) supplies both artist and title
+  when audio tags do not identify them.
 - Splits a whole-album image (one FLAC/APE/WAV/ALAC file + CUE sheet) into tracks,
   sample-exact at the `INDEX 01` marks; CUE sheets in UTF-8, UTF-16 or cp1251;
   several images in one folder become separate discs.
@@ -46,6 +51,9 @@ on hybrid post-quantum handshakes; TLS 1.3 and certificate verification remain e
   disagree and accept occasional catalogue errors. Local tags help identify the
   edition and serve as a fallback when no Discogs match can be confirmed.
 - Folder prefixes such as `Artist - YYYY - Album` are removed before searching.
+- Empty track titles, `Track 1` placeholders and technical labels such as `L-R 24/96000`
+  are ignored when matching a release. Catalogue titles fill those tracks by position
+  only when the full ordered tracklist is present and at least 80% is independently confirmed.
 - Album title from the Discogs *master* release, year of the *original* release,
   genres from Discogs styles.
 - Artist names spelled as the Discogs artist entity ("VIMES" → "Vimes"),
@@ -161,7 +169,8 @@ on hybrid post-quantum handshakes; TLS 1.3 and certificate verification remain e
   complete, sequential vinyl-side order—matching the library, canonicalises track
   titles and filenames by track number. The complete position map must also agree
   with established track titles, version qualifiers and available durations.
-  Track performers use the edition's credited name when Discogs supplies one.
+  Track performers follow the matched release credits; confirmed Discogs artist
+  name variations resolve to their artist entity, while distinct alias entities remain separate.
   Spelling changes require supporting timings and agreement with the master.
   A spelling change repeated across distinct tracks signals a different transcription.
   Existing title styling is preserved when Discogs only adds capitals, spells
@@ -292,6 +301,30 @@ To update: `git pull && docker compose up -d --build`.
 `docker-compose.yml` maps `DOWNLOADS_DIR` and `MUSIC_DIR` from `.env` to
 `/downloads` and `/music` and sets the two paths accordingly.
 
+## Deployment on cube
+
+The working stack is `/mnt/data/docker/dockhand/stacks/Production/album-processor/`
+(`compose.yaml` and `.env`), container `album-processor`, Python 3.13. The public
+Dockerfile and `docker-compose.yml` above are not replacements for this deployment.
+The source checkout is `/mnt/data/docker/album_processor/`: `scripts/` is mounted
+at `/app`, `libs/` at `/libs`. Dependencies are installed when `/libs/.installed`
+is absent; changing requirements alone does not refresh an existing `/libs`.
+Assess dependency compatibility and recovery before changing that installed layer.
+
+Mounted source edits are visible immediately to new CLI workers. The bot is a
+long-running process and needs a restart to load code changes; environment changes
+need container recreation, not just restart. Do not start a second production bot.
+Use the root cube README's “Деплой вручную” procedure with project name
+`-p album-processor`; a normal expected restart is part of the assigned service work.
+Verify the applied source/dependencies and bot startup without importing real music
+as a smoke test. Documentation changes require no live processing.
+
+The downloader is `http://deezer-downloader:5000`; album downloads are under
+`/mnt/data/downloads/deezer/albums/` on cube. Songs and playlists are not album inputs.
+Downloader success alone does not prove completeness; preserve the retry and
+`incomplete/` safeguards described in Features. Navidrome reads `/mnt/data/music`
+read-only and consumes the tags and directory layout described above.
+
 ## Usage
 
 ### Bot commands
@@ -343,6 +376,14 @@ with separate Discogs states for no match, rejected match and service failure.
 If a maintenance swap is interrupted, the next CLI worker checks the pending
 record in `music/.album_processor/maintenance/` and restores or finishes it. Keep
 an independent backup before bulk edits and allow space for temporary copies.
+
+After applying a reviewed `/fixlibrary` plan, generate another plan: it should
+contain no remaining changes for the completed work. Bulk changes require an explicit
+assignment and an agreed independent snapshot/backup; the working library is not a
+test fixture. State, journals and pending replacements stay in `.album_processor/`.
+Temporary maintenance backups are removed only after validating the published album;
+interrupted recovery and cleanup must resume safely. This does not authorize deletion
+of archived replaced editions or duplicates.
 
 See [architecture](docs/ARCHITECTURE.md) for the data flow and recovery limits.
 

@@ -4,6 +4,11 @@ from albumproc import names
 
 
 class CleanFolderName(unittest.TestCase):
+    def test_technical_audio_metadata_is_not_a_track_title(self):
+        for value in ("L-R 24/96000", "24-96000", "24/96 kHz"):
+            self.assertTrue(names.is_generic_title(value), value)
+        self.assertFalse(names.is_generic_title("24/7"))
+
     def test_junk_is_removed(self):
         cases = {
             "Atol Scrap (2021 Remaster)": "Atol Scrap",

@@ -13,6 +13,36 @@ from tests.test_releases import release
 
 
 class DiscogsDecisions(TempLibraryCase):
+    def test_discogs_fills_placeholder_titles_when_album_identity_and_programme_match(self):
+        album = self.music / "Depeche Mode" / "Playing The Angel"
+        titles = ["A Pain That I'm Used To", "John The Revelator", "Suffer Well",
+                  "The Sinner In Me", "Precious", "Macro", "I Want It All",
+                  "Nothing's Impossible", "Introspectre", "Damaged People", "Lilian",
+                  "The Darkest Star"]
+        files = [make_flac(album / f"{i:02d}.flac", seconds=0.1, title="L-R 24/96000",
+                           album="Playing The Angel", artist="Depeche Mode",
+                           albumartist="Depeche Mode", tracknumber=str(i), discnumber="1")
+                 for i in range(1, 13)]
+        tracklist = [{"position": str(i), "title": title, "duration": "4:00"}
+                     for i, title in enumerate(titles, 1)]
+        found = {"artist": "Depeche Mode", "title": "Playing The Angel", "year": "2005",
+                 "tracklist": tracklist, "master_tracklist": tracklist}
+        with mock.patch.object(discogs, "lookup_album", return_value=(found, "matched")), \
+                mock.patch.object(library, "_duration_delta", side_effect=[0] * 11 + [37]):
+            result = library._plan_title(album, files, check_all=True)
+        self.assertEqual((result["new_album"], result["new_year"], result["source"]),
+                         ("Playing The Angel", "2005", "discogs"))
+
+    def test_flat_artist_album_folder_supplies_identity_when_tags_are_empty(self):
+        source = self.downloads / "Depeche Mode – Playing The Angel"
+        make_flac(source / "01.  - L-R 24-96000.flac", title="L-R 24/96000", tracknumber="1")
+        with mock.patch.object(discogs, "lookup_album", return_value=(None, "unmatched")) as lookup:
+            candidate, = pipeline.find_new_albums()
+            info = pipeline.resolve_album_info(candidate)
+        self.assertEqual(candidate.artist, "Depeche Mode")
+        self.assertEqual((info.artist, info.album), ("Depeche Mode", "Playing The Angel"))
+        self.assertEqual(lookup.call_args.args[:2], ("Depeche Mode", "Playing The Angel"))
+
     def test_release_artist_variation_is_the_same_discogs_entity(self):
         release = {"id": 1, "title": "Plasmoids", "year": 2024,
                    "artists": [{"id": 13320, "name": "Carl A. Finlow", "anv": "Carl Finlow"}],

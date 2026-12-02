@@ -6,8 +6,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Restore detailed processing logs and show Deezer download status in Telegram.
+
 ### Fixed
 
+- Infer artist and album title from flat `Artist – Album` download folders when
+  audio tags do not contain the artist.
+- Ignore technical audio labels used as track titles and recover catalogue titles
+  by position only when the complete tracklist and independent evidence agree.
 - Resolve confirmed release artist variations in track artist tags and filenames.
 
 ### Changed

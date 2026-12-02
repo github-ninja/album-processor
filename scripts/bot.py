@@ -181,15 +181,11 @@ async def _run_processor(args: list[str], env_overrides: dict[str, str],
 async def _reply_with_output(message: Message, result: subprocess.CompletedProcess) -> None:
     output = (result.stdout + result.stderr).strip()
 
-    # Telegram message limit is 4096 chars; truncate if needed
-    if len(output) > 4000:
-        output = "…\n" + output[-4000:]
-    output = html.escape(output)
+    heading = "✅ Готово!" if result.returncode == 0 else "❌ Скрипт завершился с ошибкой:"
+    await message.reply_text(heading)
+    for start in range(0, len(output), 3900):
+        await message.reply_text(output[start:start + 3900])
 
-    if result.returncode == 0:
-        await message.reply_text(f"✅ Готово!\n\n<pre>{output}</pre>", parse_mode="HTML")
-    else:
-        await message.reply_text(f"❌ Скрипт завершился с ошибкой:\n\n<pre>{output}</pre>", parse_mode="HTML")
 
 
 def _display_path(path: Path) -> str:
@@ -378,8 +374,7 @@ async def _process(message: Message, args: list[str], env: dict[str, str]) -> No
             if albums:
                 text += '\n' + label + ': ' + ', '.join(albums)
         await message.reply_text(text[:4000])
-        if result.returncode:
-            await _reply_with_output(message, result)
+        await _reply_with_output(message, result)
     await _ask_about_deferred(message, [e for e in entries if e.get("kind") not in {"processed", "result"}])
     await _offer_opinions(message, [e for e in entries if e.get("kind") == "processed"])
     log.info("Processor finished with return code %d", result.returncode)
@@ -586,7 +581,16 @@ async def on_deezer_download(update: Update, context: ContextTypes.DEFAULT_TYPE)
     name = f"{album['artist']} — {album['title']}"
     status = await query.message.reply_text(f"⬇️ Скачиваю с Deezer: {name}…")
     # Downloading takes minutes: not exclusive, other commands keep working meanwhile
-    result = await _run_processor(["--deezer", "download", str(album["id"])], {}, exclusive=False)
+    async def download_progress(stream: str, line: str) -> None:
+        if stream == "stderr" and "DOWNLOAD_STATUS:" in line:
+            detail = line.split("DOWNLOAD_STATUS:", 1)[1].strip()
+            try:
+                await status.edit_text(f"⬇️ {name}\n{detail}"[:4000])
+            except Exception:
+                log.debug("Could not update download status", exc_info=True)
+
+    result = await _run_processor(["--deezer", "download", str(album["id"])], {},
+                                  exclusive=False, on_output=download_progress)
     if result.returncode != 0:
         await status.edit_text(f"{result.stdout.strip() or result.stderr.strip()[-500:]}\n({name})")
         return

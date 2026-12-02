@@ -172,6 +172,7 @@ def _confirmed_tracks(album_dir: Path, files: list[Path], tracklist: list[dict],
     """Return position-aligned metadata supported by one audio programme."""
     mapped = _positioned_tracks(album_dir, files, tracklist)
     confirmed = {}
+    unverified_placeholders = {}
     spelling_fixes = {}
     spelling_patterns: dict[tuple[str, str], set[str]] = defaultdict(set)
     master_positions = None
@@ -180,6 +181,12 @@ def _confirmed_tracks(album_dir: Path, files: list[Path], tracklist: list[dict],
         delta = _duration_delta(path, track.get("duration", ""))
         # Catalogue durations are rounded. A large difference suggests a different cut.
         if delta is not None and delta > 5:
+            if is_generic_title(local):
+                # With no meaningful local title, this track cannot contradict
+                # the catalogue. Keep it pending while the rest of the ordered
+                # programme supplies independent confirmation.
+                unverified_placeholders[path] = track
+                continue
             return {}
         local_key, remote_key = _title_key(local), _title_key(remote)
         if not is_generic_title(local):
@@ -200,6 +207,12 @@ def _confirmed_tracks(album_dir: Path, files: list[Path], tracklist: list[dict],
                 spelling_fixes[path] = track
                 continue
         confirmed[path] = {**track, "title": _catalogue_title(local, remote)}
+
+    if unverified_placeholders and len(confirmed) >= max(2, (4 * len(files) + 4) // 5):
+        # A complete, position-aligned programme with at least 80% independently
+        # confirmed tracks can fill placeholder-only outliers by their position.
+        confirmed.update({path: {**track, "title": track["title"]}
+                          for path, track in unverified_placeholders.items()})
 
     # One repeated change across different titles suggests that this edition
     # follows a different transcription. Its spelling edits need other evidence.
@@ -336,8 +349,10 @@ def _plan_title(album_dir: Path, files: list[Path], check_all: bool) -> dict:
         tracklist = candidate.get("tracklist") or []
         overlap, ordered = discogs.tracklist_agreement(local_titles, tracklist)
         score = 0.4 * overlap + 0.6 * ordered
+        known_year = folder_year or old_year
         same_identity = (album_identity(album_dir.name) == album_identity(candidate.get("title", ""))
-                         and (not candidate.get("year") or candidate["year"] == (folder_year or old_year)))
+                         and (not candidate.get("year") or not known_year
+                              or candidate["year"] == known_year))
         if (overlap >= 0.8 and ordered < 0.95) or (
                 score < 0.75 and not (same_identity and _confirmed_tracks(
                     album_dir, files, tracklist, candidate.get("master_tracklist") or []))):

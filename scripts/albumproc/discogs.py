@@ -173,7 +173,7 @@ def tracklist_agreement(local_titles: list[str], tracklist: list[dict]) -> tuple
     """Return unordered overlap and ordered LCS agreement, each in 0..1."""
     entries = [t for t in tracklist if t.get("type_", "track") == "track" and t.get("title")]
     remote = [t["title"] for t in entries]
-    local = [t for t in local_titles if t]
+    local = [t for t in local_titles if t and not is_generic_title(t)]
     if not local or not remote:
         return 0.0, 0.0
 
