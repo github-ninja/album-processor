@@ -10,6 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Use the matched Discogs track titles on import instead of the store's edition
+  labels, so `(2021 Remastered Edition)` no longer reaches tags or file names.
+- Recognise edition noise inside a mixed bracket, keeping a real version note:
+  `Kingdom Of The Blind (Third I Mix - 2021 Remastered Edition)` → `(Third I Mix)`.
+  Full library maintenance can now canonicalise such titles.
 - Infer artist and album title from flat `Artist – Album` download folders when
   audio tags do not contain the artist.
 - Ignore technical audio labels used as track titles and recover catalogue titles

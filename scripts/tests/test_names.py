@@ -14,12 +14,18 @@ class CleanFolderName(unittest.TestCase):
             "Atol Scrap (2021 Remaster)": "Atol Scrap",
             "Body Riddle (Remastered) [FLAC]": "Body Riddle",
             "Lemodie (15th Anniversary Edition) (2021)": "Lemodie",
+            "Live At Wembley (Special Edition)": "Live At Wembley",
+            "Rarities (Limited Collector's Edition)": "Rarities",
             "II (Hires) [24-96]": "II",
             "2007 – Scars On The Horizon (2017 Remastered)": "Scars On The Horizon",
             "Rest Proof Clockwork [2019, Warp Records] [WARP123]": "Rest Proof Clockwork",
             "Album.Name.2019.FLAC": "Album Name",
             "Kid A - FLAC 24bit": "Kid A",
             "The Fat of the Land (Expanded Edition) {24-bit 96kHz WEB}": "The Fat of the Land",
+            "Kingdom Of The Blind (Third I Mix - 2021 Remastered Edition)":
+                "Kingdom Of The Blind (Third I Mix)",
+            "Invocation (The Fire Within - 2021 Remastered Edition)":
+                "Invocation (The Fire Within)",
         }
         for raw, expected in cases.items():
             self.assertEqual(names.clean_folder_name(raw), expected, raw)
@@ -38,6 +44,8 @@ class CleanFolderName(unittest.TestCase):
         for title in ("Artifakts (BC)", "Blade (Music From And Inspired By The Motion Picture)",
                       "v2.0", "01.1", "Skal_Ghost", "1999"):
             self.assertEqual(names.clean_folder_name(title), title)
+        # A non-edition subtitle next to an edition label keeps its words.
+        self.assertEqual(names.clean_folder_name("Song (Part 2 - 2021 Remaster)"), "Song (Part 2)")
 
     def test_artist_prefix_with_any_dash(self):
         for title in ("Omni Trio - Even Angels", "Omni Trio – Even Angels", "omni trio — Even Angels"):

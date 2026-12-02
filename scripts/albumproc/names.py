@@ -41,6 +41,8 @@ _YEAR_SPACE_TITLE_RE = re.compile(r"^((?:19|20)\d{2})\s+(\S.*)$")
 # A bare 4-digit year anywhere in a folder name (any bracket type)
 _YEAR_ANYWHERE_RE = re.compile(r"[\(\[\s]+(\d{4})[\)\]\s]*")
 _INVISIBLE_RE = re.compile(r"[​-‏⁠﻿]")
+_YEAR_TOKEN_RE = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+_ORDINAL_RE = re.compile(r"(?<!\w)\d{1,2}(?:st|nd|rd|th)(?!\w)", re.IGNORECASE)
 _TECHNICAL_TRACK_TITLE_RE = re.compile(
     r"^(?:L\s*[-–—]\s*R\s+)?\d{1,2}\s*[-/]\s*\d{2,3}(?:\d{3})?(?:[.,]\d+)?\s*(?:k?hz)?$",
     re.IGNORECASE,
@@ -53,13 +55,40 @@ TITLE_MIN_SIMILARITY = 0.6
 # Album titles
 # ---------------------------------------------------------------------------
 
-def _is_junk_group(content: str) -> bool:
-    return bool(
-        _JUNK_WORD_RE.search(content)
-        or _YEAR_GROUP_RE.match(content)
-        or _CATNO_GROUP_RE.match(content)
-        or not content.strip()
-    )
+# Edition adjectives that carry no title information on their own after the
+# edition word itself has been removed: "(Special Edition)" → nothing.
+_EDITION_ONLY_WORDS = {
+    "special", "limited", "collector", "collectors", "collectible", "deluxe",
+    "expanded", "anniversary", "bonus", "japanese", "european", "american",
+    "international", "digital", "promo", "promotional", "tour", "reissue",
+    "remaster", "remastered", "remastering", "pressing",
+}
+
+
+def _clean_bracket_group(match: re.Match) -> str:
+    """
+    Remove edition/quality noise from one bracketed group.
+
+    A group that is pure metadata ("(2021)", "[WARP123]", "[FLAC]") disappears.
+    In a mixed group only the noise words go away, so a real version note
+    survives: "Kingdom Of The Blind (Third I Mix - 2021 Remastered Edition)"
+    → "Kingdom Of The Blind (Third I Mix)".
+    """
+    original, content = match.group(0), match.group(1)
+    if _YEAR_GROUP_RE.match(content) or _CATNO_GROUP_RE.match(content) or not content.strip():
+        return ""
+    cleaned, removed = _JUNK_WORD_RE.subn(" ", content)
+    if not removed:
+        return original
+    cleaned = _YEAR_TOKEN_RE.sub(" ", cleaned)
+    cleaned = _ORDINAL_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"^[\s\-–—,;:/]+|[\s\-–—,;:/]+$", "", cleaned)
+    cleaned = " ".join(cleaned.split())
+    words = [re.sub(r"'s$", "", word.casefold())
+             for word in re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", cleaned)]
+    if cleaned and all(word.casefold() in _EDITION_ONLY_WORDS for word in words):
+        cleaned = ""
+    return original.replace(content, cleaned, 1) if cleaned else ""
 
 
 def clean_folder_name(name: str) -> str:
@@ -75,9 +104,7 @@ def clean_folder_name(name: str) -> str:
         cleaned = re.sub(r"[._]+", " ", cleaned)
         cleaned = _TRAILING_JUNK_RE.sub("", cleaned)
         cleaned = re.sub(r"(?<=\S)\s+\d{4}$", "", cleaned)
-    cleaned = _BRACKET_GROUP_RE.sub(
-        lambda m: "" if _is_junk_group(m.group(1)) else m.group(0), cleaned
-    )
+    cleaned = _BRACKET_GROUP_RE.sub(_clean_bracket_group, cleaned)
     cleaned = _TRAILING_JUNK_RE.sub("", cleaned)
     # Store suffixes and numeric prefixes: "Exodus - Single", "05-07 - Exodus"
     cleaned = re.sub(r"\s+[-–]\s+(?:Single|EP)\s*$", "", cleaned, flags=re.IGNORECASE)

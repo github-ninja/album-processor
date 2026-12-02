@@ -1,4 +1,4 @@
-# Current context — 2026-11-25
+# Current context — 2026-12-02
 
 This is the single continuation document for Album Processor. The engineering review
 below is preserved as historical evidence; intermediate “in progress” and “next operation”
@@ -18,6 +18,13 @@ checkout at that time, not the current working-directory layout.
   programme is independently confirmed. The corrected pipeline is deployed; 223 tests
   pass. Anton's `c8c75584c16b7ddefa033c1e` album was repaired through the maintenance
   journal to `Depeche Mode/2005 - Playing The Angel` with all 12 catalogue titles.
+- On 2026-12-02, import title precedence and mixed-bracket edition cleanup were
+  fixed after a Bluetech download kept `(2021 Remastered Edition)` in every track
+  title. Import now takes the matched Discogs tracklist titles; maintenance removes
+  edition noise inside a mixed bracket while keeping a real version note. The
+  Bluetech album was repaired through a checked maintenance plan and the repeat
+  plan is empty. 104 tracks in other albums still carry such store labels; they
+  were left untouched pending an explicit bulk pass.
 - Earlier local instructions follow cube autonomy and targeted reading. The
   2026-11-22 documentation migration changed no code, production state or media.
   No second HANDOFF is used.

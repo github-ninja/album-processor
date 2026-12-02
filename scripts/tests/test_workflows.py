@@ -63,6 +63,14 @@ class ProcessDownload(TempLibraryCase):
         self.assertTrue(self.run_pipeline())
         self.assertTrue((self.music / "Dissident" / "2017 - Antrakt" / "01. Dissident & Cyberworm - Zerkalo.flac").exists())
 
+    def test_store_edition_label_does_not_reach_the_catalogue_title(self):
+        make_flac(self.album / "02.flac", sr=48000, subtype="PCM_24", tracknumber="2",
+                  title="Spiritual Existential Funk (2021 Remastered Edition)", artist="Dissident")
+        self.assertTrue(self.run_pipeline())
+        track = FLAC(self.music / "Dissident" / "2017 - Antrakt" /
+                     "02. Dissident - Spiritual Existential Funk.flac")
+        self.assertEqual(track["title"], ["Spiritual Existential Funk"])
+
     def test_display_credit_next_to_its_guests_is_the_album_artist(self):
         make_flac(self.album / "01.flac", tracknumber="1", title="Nova",
                   artist=["Dissident & Cyberworm & Camo & Krooked", "Camo & Krooked"])
@@ -485,6 +493,22 @@ class FixLibrary(TempLibraryCase):
         title_fixes = {rel: new for rel, field, _, new in entry["tag_fixes"] if field == "title"}
         self.assertEqual(title_fixes, {"01.flac": ["Right One"]})
         self.assertIn(["01.flac", "01. Test Artist - Right One.flac"], entry["file_renames"])
+
+    def test_full_discogs_check_strips_edition_labels_around_a_version_note(self):
+        album = self.music / "Test Artist" / "2000 - Test Album"
+        make_flac(album / "01.flac", tracknumber="1",
+                  title="Right One (Third I Mix - 2021 Remastered Edition)",
+                  artist="Test Artist", albumartist="Test Artist", album="Test Album",
+                  date="2000", genre="Electronic", releasetype="album")
+        found = {"artist": "Test Artist", "title": "Test Album", "year": "2000",
+                 "tracklist": [{"position": "1", "title": "Right One (Third I Mix)"}]}
+        found["master_tracklist"] = found["tracklist"]
+        with mock.patch.object(library, "library_album_dirs", return_value=[album]), \
+                mock.patch.object(discogs, "fetch_album", return_value=found):
+            plan = library.plan_library_fixes(check_all=True)
+
+        title_fixes = {rel: new for rel, field, _, new in plan[0]["tag_fixes"] if field == "title"}
+        self.assertEqual(title_fixes, {"01.flac": ["Right One (Third I Mix)"]})
 
     def test_full_discogs_check_leaves_titles_when_tracklist_is_incomplete(self):
         album = self.music / "Test Artist" / "2000 - Test Album"

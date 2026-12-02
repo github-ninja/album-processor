@@ -312,7 +312,8 @@ def plan_tracks(album_path: Path, info: AlbumInfo) -> list[tuple[Path, Path, Tra
     Build the track metadata and naming plan without changing files.
 
     Tag priority per field:
-    - title:  existing tag unless missing/generic ("Track 1"), then Discogs
+    - title:  the matched Discogs tracklist (catalogue wording), then the
+              existing tag unless missing/generic ("Track 1")
     - artist: existing tag unless empty or contaminated ("Artist - Title"),
               then the album artist; featured guests are added as artists
               and leave the title, remixers are removed (see credit_track)
@@ -347,10 +348,12 @@ def plan_tracks(album_path: Path, info: AlbumInfo) -> list[tuple[Path, Path, Tra
         discogs_title = (
             discogs.resolve_track_title(info.tracklist, track_num, idx - 1, disc, allow_unpositioned=allow_unpositioned)
         )
-        if existing_title and not is_generic_title(existing_title):
-            title = existing_title
-        elif discogs_title:
+        # Catalogue wording is authoritative after identification. A store's
+        # own title often carries edition labels ("… (2021 Remastered Edition)").
+        if discogs_title:
             title = discogs_title
+        elif existing_title and not is_generic_title(existing_title):
+            title = existing_title
         else:
             title = f"Track {idx}"
             log.warning("  ⚠️  No title found for track %d — using placeholder.", idx)

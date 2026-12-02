@@ -54,6 +54,9 @@ After processing, the bot sends the detailed log in consecutive messages. Deezer
 - Empty track titles, `Track 1` placeholders and technical labels such as `L-R 24/96000`
   are ignored when matching a release. Catalogue titles fill those tracks by position
   only when the full ordered tracklist is present and at least 80% is independently confirmed.
+- Track titles, including version notes, come from the matched Discogs release.
+  Store edition labels such as `(2021 Remastered Edition)` are not kept in tags
+  or file names.
 - Album title from the Discogs *master* release, year of the *original* release,
   genres from Discogs styles.
 - Artist names spelled as the Discogs artist entity ("VIMES" → "Vimes"),
