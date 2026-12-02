@@ -23,8 +23,9 @@ checkout at that time, not the current working-directory layout.
   title. Import now takes the matched Discogs tracklist titles; maintenance removes
   edition noise inside a mixed bracket while keeping a real version note. The
   Bluetech album was repaired through a checked maintenance plan and the repeat
-  plan is empty. 104 tracks in other albums still carry such store labels; they
-  were left untouched pending an explicit bulk pass.
+  plan is empty. Another 80 tracks in five albums (John B, The Cranberries,
+  Imogen Heap, Limewax, Explosions In The Sky) still carry remaster labels;
+  they were left untouched pending an explicit bulk pass.
 - Earlier local instructions follow cube autonomy and targeted reading. The
   2026-11-22 documentation migration changed no code, production state or media.
   No second HANDOFF is used.
