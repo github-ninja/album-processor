@@ -147,9 +147,6 @@ After processing, the bot sends the detailed log in consecutive messages. Deezer
 - Albums already in the library are marked ✅; downloading one anyway goes through
   the usual passport comparison before anything is replaced.
 - `/newreleases` puts a *⬇️ download* button under every new album it finds.
-- Deezer is not reachable directly from cube; `deezer-downloader` and Anton's
-  container leave through the `awg2` cens tunnel (`cens-music-route.service` on
-  cube, see its README). Search, cover art and downloads all depend on it.
 - Deezer refuses tracks now and then: a partial download is queued again (only the
   missing tracks are fetched), up to three tries.  An album still incomplete is not
   filed: it is moved to `deezer/incomplete/`.  `/newalbum` also picks up albums downloaded through

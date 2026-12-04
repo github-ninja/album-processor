@@ -1,4 +1,4 @@
-# Current context — 2026-12-04
+# Current context — 2026-12-02
 
 This is the single continuation document for Album Processor. The engineering review
 below is preserved as historical evidence; intermediate “in progress” and “next operation”
@@ -26,12 +26,6 @@ checkout at that time, not the current working-directory layout.
   plan is empty. Another 80 tracks in five albums (John B, The Cranberries,
   Imogen Heap, Limewax, Explosions In The Sky) still carry remaster labels;
   they were left untouched pending an explicit bulk pass.
-- On 2026-12-04 `/deezer` failed because Deezer became unreachable directly from
-  cube (TLS reset/timeout), not because of the bot: `deezer-downloader` returned a
-  timeout and its log showed SSL errors to `api.deezer.com`. Both music containers
-  are now pinned to cube's cens tunnel (`cens-music-route.service`, `awg2`). Search,
-  a one-track download and Telegram `getMe` were verified through it; the test
-  download was removed. The bot was restarted.
 - Earlier local instructions follow cube autonomy and targeted reading. The
   2026-11-22 documentation migration changed no code, production state or media.
   No second HANDOFF is used.
